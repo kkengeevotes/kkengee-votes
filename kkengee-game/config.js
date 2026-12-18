@@ -26,21 +26,21 @@
 
 // The head that covers the player's face from the start.
 export const HEAD = {
-  image: null,          // e.g. "parts/head.png"
+  image: "parts/cat_face_transparent.png",
   x: 0,
-  y: 0.05,
-  size: 3.1,
+  y: -0.25,
+  size: 3.4,
 };
 
 // The parts that fall, in the order they fall.
 // speed = how fast it falls (units per second). Bigger = harder.
 export const PARTS = [
-  { key: "leftEye",       label: "Left eye",       image: null, x: -0.5,  y: 0.0,  size: 0.4,  speed: 2.6 },
-  { key: "rightEye",      label: "Right eye",      image: null, x:  0.5,  y: 0.0,  size: 0.4,  speed: 1.2 },
-  { key: "nose",          label: "Nose",           image: null, x:  0.0,  y: 0.53, size: 0.4,  speed: 1.9 },
-  { key: "leftWhiskers",  label: "Left whiskers",  image: null, x: -0.97, y: 0.8,  size: 1.2,  speed: 2.3 },
-  { key: "rightWhiskers", label: "Right whiskers", image: null, x:  0.97, y: 0.8,  size: 1.2,  speed: 1.6 },
-  { key: "mouth",         label: "Mouth",          image: null, x:  0.0,  y: 0.92, size: 0.42, speed: 2.2 },
+  { key: "leftEye",       label: "Left eye",       image: "parts/left_eye.png", x: -0.62, y: 0.05, size: 0.49, speed: 2.6 },
+  { key: "rightEye",      label: "Right eye",      image: "parts/right_eye.png", x: 0.62, y: 0.05, size: 0.49, speed: 1.2 },
+  { key: "nose",          label: "Nose",           image: "parts/nose.png", x: 0.0, y: 0.33, size: 0.17, speed: 1.9 },
+  { key: "leftWhiskers",  label: "Left whiskers",  image: "parts/left_whiskers.png", x: -1.12, y: 0.45, size: 0.21, speed: 2.3 },
+  { key: "rightWhiskers", label: "Right whiskers", image: "parts/right_whiskers.png", x: 1.12, y: 0.45, size: 0.21, speed: 1.6 },
+  { key: "mouth",         label: "Mouth",          image: "parts/mouth.png", x: 0.0, y: 0.6, size: 0.79, speed: 2.2 },
 ];
 // Want fewer or more parts? Remove or copy a line. Each needs its own "key".
 // (Built-in drawings exist only for the keys above, so new parts need an image.)
