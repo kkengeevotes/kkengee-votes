@@ -45,6 +45,15 @@ export const PARTS = [
 // Want fewer or more parts? Remove or copy a line. Each needs its own "key".
 // (Built-in drawings exist only for the keys above, so new parts need an image.)
 
+// How players stop a falling part
+export const CONTROLS = {
+  blink: true,        // blink both eyes to stop a part (camera mode only)
+  tap: true,          // tap the screen or press Space (always used without camera)
+  blinkClosed: 0.5,   // how closed the eyes must be to count as a blink (0 = open, 1 = shut)
+  blinkOpen: 0.3,     // eyes must open past this again before the next blink counts
+  graceMs: 600,       // ignore blinks for this long after a new part starts falling
+};
+
 // Scoring
 export const SCORING = {
   // How far off (in units) a part can be before it scores 0 points.

@@ -1,7 +1,14 @@
 // Cat Face Challenge — game logic.
 // To change the cat, edit config.js instead of this file.
 
-import { HEAD, PARTS, SCORING, SITE } from "./config.js";
+import * as CONFIG from "./config.js";
+
+const { HEAD, PARTS, SCORING, SITE } = CONFIG;
+// Older config.js files have no CONTROLS section, so fall back to these.
+const CONTROLS = {
+  blink: true, tap: true, blinkClosed: 0.5, blinkOpen: 0.3, graceMs: 600,
+  ...(CONFIG.CONTROLS || {}),
+};
 import { drawHead as drawCartoonHead, CARTOON_PARTS } from "./cartoon.js";
 
 // ---------------------------------------------------------------------
@@ -39,6 +46,9 @@ const state = {
   lastFaceSeen: 0,
   score: 0,
   rating: "",
+  partStartedAt: 0,    // when the current part started falling
+  eyesOpen: true,      // blink detection: eyes have opened since the last blink
+  blinkAmount: 0,      // 0 = eyes open, 1 = eyes shut
 };
 let landmarker = null;
 let lastVideoTime = -1;
@@ -101,6 +111,7 @@ async function loadFaceTracker() {
     baseOptions: { modelAssetPath: MODEL_URL, delegate },
     runningMode: "VIDEO",
     numFaces: 1,
+    outputFaceBlendshapes: CONTROLS.blink,   // needed to see blinks
   });
   try { return await FaceLandmarker.createFromOptions(fileset, options("GPU")); }
   catch { return await FaceLandmarker.createFromOptions(fileset, options("CPU")); }
@@ -130,6 +141,7 @@ function trackFace(now) {
   const result = landmarker.detectForVideo(video, now);
   const lm = result.faceLandmarks?.[0];
   if (!lm) return;
+  checkBlink(result.faceBlendshapes?.[0]?.categories, now);
 
   // Outer eye corners: 263 shows on screen-left, 33 on screen-right (mirrored).
   const r = videoRect();
@@ -151,6 +163,21 @@ function trackFace(now) {
     f.a += da * SMOOTHING;
   }
   state.lastFaceSeen = now;
+}
+
+// A blink = both eyes close after having been open. Natural blinks count too,
+// which is part of the challenge!
+function checkBlink(shapes, now) {
+  if (!CONTROLS.blink || !shapes) return;
+  const get = name => shapes.find(c => c.categoryName === name)?.score ?? 0;
+  const amount = Math.min(get("eyeBlinkLeft"), get("eyeBlinkRight"));
+  state.blinkAmount = amount;
+
+  if (amount < CONTROLS.blinkOpen) state.eyesOpen = true;
+  else if (amount > CONTROLS.blinkClosed && state.eyesOpen) {
+    state.eyesOpen = false;
+    if (now - state.partStartedAt > CONTROLS.graceMs) stopPart();
+  }
 }
 
 // Without a camera: a still cat in the middle that sways a little.
@@ -218,17 +245,20 @@ function drawFrame() {
 // ---------------------------------------------------------------------
 // Game flow
 // ---------------------------------------------------------------------
+const usingBlink = () => state.useCamera && CONTROLS.blink;
+
 function updateHud() {
   const show = state.mode === "play";
   $("hud").classList.toggle("hidden", !show);
   if (show) {
     const part = PARTS[state.step];
-    $("hudText").innerHTML = `Tap to stop: <b>${part.label}</b> (${state.step + 1}/${PARTS.length})`;
+    const verb = usingBlink() ? "Blink" : "Tap";
+    $("hudText").innerHTML = `${verb} to stop: <b>${part.label}</b> (${state.step + 1}/${PARTS.length})`;
   }
 }
 
 function newGame() {
-  Object.assign(state, { step: 0, fallY: FALL_TOP, placed: [], mode: "play" });
+  Object.assign(state, { step: 0, fallY: FALL_TOP, placed: [], mode: "play", partStartedAt: performance.now() });
   $("resultScreen").classList.add("hidden");
   updateHud();
 }
@@ -239,6 +269,7 @@ function stopPart() {
   state.placed.push({ part, y: state.fallY, miss: state.fallY - part.y });
   state.step++;
   state.fallY = FALL_TOP;
+  state.partStartedAt = performance.now();
   navigator.vibrate?.(25);
   if (state.step >= PARTS.length) finish();
   else updateHud();
@@ -305,10 +336,16 @@ requestAnimationFrame(loop);
 // ---------------------------------------------------------------------
 // Buttons and input
 // ---------------------------------------------------------------------
-$("stage").addEventListener("pointerdown", e => { e.preventDefault(); stopPart(); });
+const tapAllowed = () => CONTROLS.tap || !usingBlink();
+$("stage").addEventListener("pointerdown", e => { e.preventDefault(); if (tapAllowed()) stopPart(); });
 window.addEventListener("keydown", e => {
-  if (e.code === "Space") { e.preventDefault(); stopPart(); }
+  if (e.code === "Space") { e.preventDefault(); if (tapAllowed()) stopPart(); }
 });
+
+// Start-screen instructions match the controls in config.js
+$("howTo").textContent = CONTROLS.blink
+  ? "Blink to stop each part in the right place (or tap the screen). Without a camera, just tap."
+  : "Tap the screen (or press Space) to stop each part in the right place.";
 
 $("btnCamera").addEventListener("click", async () => {
   const btn = $("btnCamera"), other = $("btnNoCamera"), note = $("startNote");
