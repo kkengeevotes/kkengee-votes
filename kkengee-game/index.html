@@ -1,446 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Cat Face Challenge · KKENGEE VOTES</title>
-<meta name="description" content="Build a cat face on your own face. A camera game from KKENGEE VOTES.">
-<meta name="theme-color" content="#000000">
-<style>
-  :root { --accent: #ff2d55; --gold: #ffd166; --text: #f5f5f5; --muted: #9a9a9a; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #000; color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
-  #stage { position: fixed; inset: 0; touch-action: manipulation; }
-  canvas { display: block; width: 100%; height: 100%; }
-  video { display: none; }
-
-  header { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center;
-    justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-    background: linear-gradient(#000c, #0000); z-index: 5; pointer-events: none; }
-  header a { pointer-events: auto; color: var(--text); text-decoration: none; font-weight: 800;
-    letter-spacing: .08em; font-size: 14px; }
-  header a.back { font-weight: 600; letter-spacing: 0; color: var(--muted); }
-
-  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    padding: 24px; z-index: 10; }
-  .card { width: min(420px, 100%); background: #0d0d0d; border: 1px solid #262626; border-radius: 20px;
-    padding: 26px 22px; text-align: center; box-shadow: 0 10px 40px #000a; }
-  .card h1 { margin: 0 0 6px; font-size: 26px; }
-  .card h1 span { color: var(--accent); }
-  .card p { color: #cfcfcf; line-height: 1.5; margin: 10px 0; font-size: 15px; }
-  .card small { color: var(--muted); display: block; margin-top: 14px; line-height: 1.4; }
-  .btn { display: block; width: 100%; border: 0; border-radius: 999px; padding: 14px 18px; margin-top: 12px;
-    font-size: 16px; font-weight: 700; cursor: pointer; }
-  .btn.primary { background: var(--accent); color: #fff; }
-  .btn.ghost { background: transparent; color: var(--text); border: 1px solid #3a3a3a; }
-  .btn:disabled { opacity: .5; cursor: wait; }
-
-  #hud { position: fixed; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom));
-    text-align: center; z-index: 6; pointer-events: none; }
-  #hud .pill { display: inline-block; background: #000b; border: 1px solid #333; border-radius: 999px;
-    padding: 10px 18px; font-weight: 700; font-size: 15px; }
-  #hud .pill b { color: var(--gold); }
-  #hint { position: fixed; top: 40%; left: 0; right: 0; text-align: center; z-index: 6; pointer-events: none;
-    font-weight: 700; font-size: 18px; text-shadow: 0 2px 8px #000; }
-
-  #result { align-items: flex-end; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); pointer-events: none; }
-  #result .card { pointer-events: auto; width: min(520px, 100%); padding: 14px 16px 16px; text-align: left;
-    background: #0d0d0de6; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  #result .top { display: flex; align-items: baseline; gap: 10px; }
-  #result .score { font-size: 40px; font-weight: 900; color: var(--gold); line-height: 1; }
-  #result .score small { font-size: 16px; color: var(--muted); display: inline; margin: 0; }
-  #result .rating { font-size: 18px; font-weight: 800; }
-  #result ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  #result li { background: #1a1a1a; border-radius: 10px; padding: 6px 9px; font-size: 13px; line-height: 1.3; }
-  #result li span { display: block; }
-  #result li span:last-child { color: var(--muted); }
-  #result li.good span:last-child { color: #4ade80; }
-  #result .row { display: flex; gap: 8px; }
-  #result .row .btn { margin-top: 12px; padding: 12px 10px; font-size: 15px; }
-  .hidden { display: none !important; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Cat Face Challenge · KKENGEE VOTES</title>
+  <meta name="description" content="Build a cat face on your own face. A camera game from KKENGEE VOTES.">
+  <meta name="theme-color" content="#000000">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <a class="back" href="/">‹ Back</a>
-  <a href="/">KKENGEE VOTES</a>
-</header>
+  <!-- Top bar -->
+  <header>
+    <a class="back" href="/">‹ Back</a>
+    <a href="/">KKENGEE VOTES</a>
+  </header>
 
-<div id="stage"><canvas id="c"></canvas></div>
-<video id="v" playsinline muted></video>
+  <!-- Game screen (camera + cat are drawn here) -->
+  <div id="stage"><canvas id="canvas"></canvas></div>
+  <video id="video" playsinline muted></video>
 
-<div id="hint" class="hidden"></div>
-<div id="hud" class="hidden"><div class="pill" id="hudText"></div></div>
+  <!-- Messages while playing -->
+  <div id="hint" class="hidden"></div>
+  <div id="hud" class="hidden"><div class="pill" id="hudText"></div></div>
 
-<div id="start" class="overlay">
-  <div class="card">
-    <h1>Cat Face <span>Challenge</span></h1>
-    <p>A cat head covers your face. Its eyes, nose, whiskers and mouth fall one by one. Tap the screen (or press Space) to stop each part in the right place.</p>
-    <p>Missed it? It comes round again. Stopped parts stick to your face, so wiggle for funny photos.</p>
-    <button class="btn primary" id="btnCam">Start with camera</button>
-    <button class="btn ghost" id="btnNoCam">Play without camera</button>
-    <small id="startNote">Your camera stays on your phone. Nothing is uploaded or saved unless you tap Save photo.</small>
-  </div>
-</div>
-
-<div id="result" class="overlay hidden">
-  <div class="card">
-    <div class="top">
-      <div class="score"><span id="scoreNum">0</span><small>/100</small></div>
-      <div class="rating" id="ratingText"></div>
-    </div>
-    <ul id="feedback"></ul>
-    <div class="row">
-      <button class="btn primary" id="btnSave">Save photo</button>
-      <button class="btn ghost" id="btnAgain">Play again</button>
+  <!-- Start screen -->
+  <div id="startScreen" class="overlay">
+    <div class="card">
+      <h1>Cat Face <span>Challenge</span></h1>
+      <p>A cat head covers your face. Its eyes, nose, whiskers and mouth fall one by one. Tap the screen (or press Space) to stop each part in the right place.</p>
+      <p>Missed it? It comes round again. Stopped parts stick to your face, so wiggle for funny photos.</p>
+      <button class="btn primary" id="btnCamera">Start with camera</button>
+      <button class="btn ghost" id="btnNoCamera">Play without camera</button>
+      <small id="startNote">Your camera stays on your device. Nothing is uploaded or saved unless you tap Save photo.</small>
     </div>
   </div>
-</div>
 
-<script type="module">
-const TASKS_VER = "0.10.14";
-const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+  <!-- Result panel (sits at the bottom so the face stays visible) -->
+  <div id="resultScreen" class="overlay hidden">
+    <div class="card">
+      <div class="top">
+        <div class="score"><span id="scoreNum">0</span><small>/100</small></div>
+        <div class="rating" id="ratingText"></div>
+      </div>
+      <ul id="feedback"></ul>
+      <div class="row">
+        <button class="btn primary" id="btnSave">Save photo</button>
+        <button class="btn ghost" id="btnAgain">Play again</button>
+      </div>
+    </div>
+  </div>
 
-const canvas = document.getElementById("c");
-const ctx = canvas.getContext("2d");
-const video = document.getElementById("v");
-const $ = id => document.getElementById(id);
+  <!-- Layout preview label (only with ?layout in the address) -->
+  <div id="layoutBadge" class="hidden">Layout preview · edit config.js</div>
 
-let W = 0, H = 0, DPR = 1;
-function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth; H = window.innerHeight;
-  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-}
-window.addEventListener("resize", resize); resize();
-
-// ---------- game data (positions in face units: 1 unit = distance between outer eye corners) ----------
-const PARTS = [
-  { key: "leftEye",  label: "Left eye",  x: -0.5, y: 0.0,  speed: 2.6 },
-  { key: "rightEye", label: "Right eye", x:  0.5, y: 0.0,  speed: 1.2 },
-  { key: "nose",     label: "Nose",      x:  0.0, y: 0.55, speed: 1.9 },
-  { key: "leftWhiskers",  label: "Left whiskers",  x: -0.4, y: 0.8, speed: 2.3 },
-  { key: "rightWhiskers", label: "Right whiskers", x:  0.4, y: 0.8, speed: 1.6 },
-  { key: "mouth",    label: "Mouth",     x:  0.0, y: 0.9,  speed: 2.2 },
-];
-const TOP = -2.3, BOTTOM = 2.4;
-
-let mode = "idle";          // idle | play | done
-let useCamera = false;
-let landmarker = null;
-let stepIndex = 0, fallY = TOP, placed = [];
-let face = null;            // smoothed {x, y, u, a}
-let lastFaceSeen = 0;
-let lastVideoTime = -1;
-let lastFrame = performance.now();
-let hideResult = false;
-let finalScore = 0, finalRating = "";
-
-// ---------- camera + face tracking ----------
-async function loadLandmarker() {
-  const { FaceLandmarker, FilesetResolver } =
-    await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VER}`);
-  const fileset = await FilesetResolver.forVisionTasks(
-    `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VER}/wasm`);
-  const opts = delegate => ({
-    baseOptions: { modelAssetPath: MODEL_URL, delegate },
-    runningMode: "VIDEO", numFaces: 1,
-  });
-  try { return await FaceLandmarker.createFromOptions(fileset, opts("GPU")); }
-  catch { return await FaceLandmarker.createFromOptions(fileset, opts("CPU")); }
-}
-
-async function startCamera() {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-  video.srcObject = stream;
-  await video.play();
-}
-
-// video drawn "cover" style and mirrored; returns mapping from normalized landmark to screen
-function videoRect() {
-  const vw = video.videoWidth || 1, vh = video.videoHeight || 1;
-  const s = Math.max(W / vw, H / vh);
-  const dw = vw * s, dh = vh * s;
-  return { dx: (W - dw) / 2, dy: (H - dh) / 2, dw, dh };
-}
-function toScreen(p, r) { return { x: r.dx + (1 - p.x) * r.dw, y: r.dy + p.y * r.dh }; }
-
-function trackFace(now) {
-  if (!landmarker || video.readyState < 2) return;
-  if (video.currentTime === lastVideoTime) return;
-  lastVideoTime = video.currentTime;
-  const res = landmarker.detectForVideo(video, now);
-  const lm = res.faceLandmarks && res.faceLandmarks[0];
-  if (!lm) return;
-  const r = videoRect();
-  // mirrored: landmark 263 ends up on screen-left, 33 on screen-right
-  const L = toScreen(lm[263], r), R = toScreen(lm[33], r);
-  const target = {
-    x: (L.x + R.x) / 2, y: (L.y + R.y) / 2,
-    u: Math.hypot(R.x - L.x, R.y - L.y),
-    a: Math.atan2(R.y - L.y, R.x - L.x),
-  };
-  if (!face) face = target;
-  else {
-    const k = 0.55;
-    face.x += (target.x - face.x) * k; face.y += (target.y - face.y) * k;
-    face.u += (target.u - face.u) * k;
-    let da = target.a - face.a; da = Math.atan2(Math.sin(da), Math.cos(da));
-    face.a += da * k;
-  }
-  lastFaceSeen = now;
-}
-
-function fakeFace(now) {
-  const t = now / 1000;
-  face = { x: W / 2 + Math.sin(t * 0.9) * W * 0.03, y: H * 0.42,
-           u: Math.min(W, H) * 0.2, a: Math.sin(t * 1.3) * 0.12 };
-  lastFaceSeen = now;
-}
-
-// ---------- drawing ----------
-const ORANGE = "#f39c3d", DARK = "#5a2d0c", STRIPE = "#c8641c", PINK = "#ff9eb5";
-
-function drawHead() {
-  ctx.lineJoin = "round"; ctx.lineCap = "round";
-  ctx.lineWidth = 0.05; ctx.strokeStyle = DARK;
-  // ears
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(s * 0.45, -0.6); ctx.lineTo(s * 1.05, -1.35); ctx.lineTo(s * 1.15, -0.2); ctx.closePath();
-    ctx.fillStyle = ORANGE; ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(s * 0.62, -0.55); ctx.lineTo(s * 1.0, -1.1); ctx.lineTo(s * 1.03, -0.35); ctx.closePath();
-    ctx.fillStyle = PINK; ctx.fill();
-  }
-  // head with fluffy cheeks
-  ctx.beginPath();
-  ctx.moveTo(0, -0.85);
-  ctx.bezierCurveTo(0.8, -0.9, 1.25, -0.4, 1.25, 0.25);
-  ctx.lineTo(1.5, 0.35); ctx.lineTo(1.25, 0.5); ctx.lineTo(1.42, 0.68); ctx.lineTo(1.12, 0.78);
-  ctx.bezierCurveTo(0.95, 1.3, 0.4, 1.45, 0, 1.45);
-  ctx.bezierCurveTo(-0.4, 1.45, -0.95, 1.3, -1.12, 0.78);
-  ctx.lineTo(-1.42, 0.68); ctx.lineTo(-1.25, 0.5); ctx.lineTo(-1.5, 0.35); ctx.lineTo(-1.25, 0.25);
-  ctx.bezierCurveTo(-1.25, -0.4, -0.8, -0.9, 0, -0.85);
-  ctx.closePath();
-  ctx.fillStyle = ORANGE; ctx.fill(); ctx.stroke();
-  // forehead stripes
-  ctx.strokeStyle = STRIPE; ctx.lineWidth = 0.08;
-  for (const [x, len] of [[-0.25, 0.28], [0, 0.36], [0.25, 0.28]]) {
-    ctx.beginPath(); ctx.moveTo(x, -0.8); ctx.lineTo(x * 0.8, -0.8 + len); ctx.stroke();
-  }
-  for (const s of [-1, 1]) {
-    ctx.beginPath(); ctx.moveTo(s * 1.22, 0.05); ctx.lineTo(s * 0.95, 0.12); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(s * 1.2, 0.3); ctx.lineTo(s * 0.98, 0.33); ctx.stroke();
-  }
-  // muzzle
-  ctx.beginPath(); ctx.ellipse(0, 0.78, 0.5, 0.42, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffe2c2"; ctx.fill();
-  // whisker dots (the whiskers themselves are falling parts)
-  ctx.fillStyle = STRIPE;
-  for (const s of [-1, 1]) for (const [dx, dy] of [[0.22, 0.72], [0.32, 0.8], [0.24, 0.88]]) {
-    ctx.beginPath(); ctx.arc(s * dx, dy, 0.025, 0, Math.PI * 2); ctx.fill();
-  }
-}
-
-function drawEye(x, y) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.beginPath(); ctx.ellipse(0, 0, 0.18, 0.21, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "#fff"; ctx.fill(); ctx.lineWidth = 0.035; ctx.strokeStyle = DARK; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(0, 0.01, 0.13, 0.16, 0, 0, Math.PI * 2); ctx.fillStyle = "#3fbf5f"; ctx.fill();
-  ctx.beginPath(); ctx.ellipse(0, 0.01, 0.035, 0.12, 0, 0, Math.PI * 2); ctx.fillStyle = "#111"; ctx.fill();
-  ctx.beginPath(); ctx.arc(0.05, -0.07, 0.035, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
-  ctx.restore();
-}
-
-function drawNose(x, y) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.beginPath();
-  ctx.moveTo(-0.19, -0.1);
-  ctx.quadraticCurveTo(0, -0.17, 0.19, -0.1);
-  ctx.quadraticCurveTo(0.17, -0.02, 0, 0.12);
-  ctx.quadraticCurveTo(-0.17, -0.02, -0.19, -0.1);
-  ctx.closePath();
-  ctx.fillStyle = "#ff4f7b"; ctx.fill(); ctx.lineWidth = 0.04; ctx.strokeStyle = DARK; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(-0.06, -0.08, 0.05, 0.025, -0.3, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffffffcc"; ctx.fill();
-  ctx.restore();
-}
-
-// one side of whiskers; side = -1 (left) or 1 (right); (x, y) is where they join the cheek
-function drawWhiskers(side) {
-  return (x, y) => {
-    ctx.save(); ctx.translate(x, y);
-    for (const [col, w] of [["#2b1606", 0.05], ["#fff6e8", 0.022]]) {
-      ctx.strokeStyle = col; ctx.lineWidth = w;
-      for (const [y0, y1] of [[-0.08, -0.25], [0, 0], [0.08, 0.25]]) {
-        ctx.beginPath(); ctx.moveTo(0, y0);
-        ctx.quadraticCurveTo(side * 0.55, y0 + (y1 - y0) * 0.3, side * 1.15, y1); ctx.stroke();
-      }
-    }
-    ctx.restore();
-  };
-}
-
-function drawMouth(x, y) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.beginPath(); ctx.ellipse(0, 0.09, 0.07, 0.06, 0, 0, Math.PI); ctx.fillStyle = "#ff6f91"; ctx.fill();
-  ctx.strokeStyle = DARK; ctx.lineWidth = 0.04;
-  ctx.beginPath(); ctx.moveTo(0, -0.08); ctx.lineTo(0, 0.0); ctx.stroke();
-  ctx.beginPath(); ctx.arc(-0.1, 0.0, 0.1, 0, Math.PI); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0.1, 0.0, 0.1, 0, Math.PI); ctx.stroke();
-  ctx.restore();
-}
-
-const DRAW = { leftEye: drawEye, rightEye: drawEye, nose: drawNose, mouth: drawMouth,
-               leftWhiskers: drawWhiskers(-1), rightWhiskers: drawWhiskers(1) };
-
-function drawCat(now) {
-  if (!face) return;
-  ctx.save();
-  ctx.translate(face.x, face.y); ctx.rotate(face.a); ctx.scale(face.u, face.u);
-  drawHead();
-  for (const p of placed) DRAW[p.key](p.x, p.y);
-  if (mode === "play" && stepIndex < PARTS.length) {
-    const part = PARTS[stepIndex];
-    DRAW[part.key](part.x, fallY);
-  }
-  ctx.restore();
-}
-
-function drawFrame(now) {
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-  if (useCamera && video.readyState >= 2) {
-    const r = videoRect();
-    ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);
-    ctx.drawImage(video, W - r.dx - r.dw, r.dy, r.dw, r.dh);
-    ctx.restore();
-  } else if (mode !== "idle") {
-    const g = ctx.createRadialGradient(W / 2, H * 0.42, 10, W / 2, H * 0.42, Math.max(W, H) * 0.7);
-    g.addColorStop(0, "#2a0a12"); g.addColorStop(1, "#000"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  }
-  if (mode !== "idle") drawCat(now);
-  if (mode === "done") {
-    ctx.font = "900 30px system-ui, sans-serif"; ctx.textAlign = "left";
-    ctx.lineWidth = 5; ctx.strokeStyle = "#000c";
-    const label = `${finalScore}/100 · ${finalRating}`;
-    ctx.strokeText(label, 14, 78); ctx.fillStyle = "#ffd166"; ctx.fillText(label, 14, 78);
-    ctx.font = "700 13px system-ui, sans-serif"; ctx.textAlign = "right";
-    ctx.fillStyle = "#ffffffb0"; ctx.fillText("kkengeevotes.com", W - 12, H - 12);
-  }
-}
-
-// ---------- game flow ----------
-function hud() {
-  if (mode !== "play") { $("hud").classList.add("hidden"); return; }
-  $("hud").classList.remove("hidden");
-  $("hudText").innerHTML = `Tap to stop: <b>${PARTS[stepIndex].label}</b> (${stepIndex + 1}/${PARTS.length})`;
-}
-
-function newGame() {
-  stepIndex = 0; fallY = TOP; placed = []; hideResult = false;
-  mode = "play"; $("result").classList.add("hidden"); hud();
-}
-
-function stopPart() {
-  if (mode !== "play" || !face) return;
-  const part = PARTS[stepIndex];
-  placed.push({ key: part.key, label: part.label, x: part.x, y: fallY, err: fallY - part.y });
-  stepIndex++; fallY = TOP;
-  if (navigator.vibrate) navigator.vibrate(25);
-  if (stepIndex >= PARTS.length) finish(); else hud();
-}
-
-function finish() {
-  mode = "done"; hud();
-  let total = 0; const items = [];
-  for (const p of placed) {
-    const e = Math.abs(p.err);
-    total += Math.max(0, (100 / PARTS.length) * (1 - e / 0.6));
-    let msg, good = false;
-    if (e < 0.08) { msg = "Spot on!"; good = true; }
-    else if (e < 0.25) msg = p.err < 0 ? "A bit high" : "A bit low";
-    else msg = p.err < 0 ? "Way too high" : "Way too low";
-    items.push(`<li class="${good ? "good" : ""}"><span>${p.label}</span><span>${msg}</span></li>`);
-  }
-  const score = Math.round(total);
-  const rating = score >= 90 ? "Purrfect cat! 😻" : score >= 70 ? "Cool cat 😺" :
-                 score >= 50 ? "Silly kitty 😹" : score >= 30 ? "Confused cat 🙀" : "Picasso cat 🎨";
-  finalScore = score; finalRating = rating;
-  $("scoreNum").textContent = score; $("ratingText").textContent = rating;
-  $("feedback").innerHTML = items.join("");
-  setTimeout(() => $("result").classList.remove("hidden"), 500);
-}
-
-function loop(now) {
-  const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
-  if (mode !== "idle") {
-    if (useCamera) trackFace(now); else fakeFace(now);
-  }
-  const faceOk = face && now - lastFaceSeen < 600;
-  if (mode === "play") {
-    if (faceOk) {
-      fallY += PARTS[stepIndex].speed * dt;
-      if (fallY > BOTTOM) fallY = TOP;
-    }
-  }
-  const hint = $("hint");
-  if (mode !== "idle" && useCamera && !faceOk) {
-    hint.textContent = "Show your face to the camera 👀"; hint.classList.remove("hidden");
-  } else hint.classList.add("hidden");
-  drawFrame(now);
-  requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-
-// ---------- input ----------
-$("stage").addEventListener("pointerdown", e => { e.preventDefault(); stopPart(); });
-window.addEventListener("keydown", e => {
-  if (e.code === "Space") { e.preventDefault(); stopPart(); }
-});
-
-$("btnCam").addEventListener("click", async () => {
-  const btn = $("btnCam"), note = $("startNote");
-  btn.disabled = true; $("btnNoCam").disabled = true; btn.textContent = "Loading…";
-  try {
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
-      throw new Error("insecure");
-    await startCamera();
-    btn.textContent = "Loading face tracker…";
-    landmarker = await loadLandmarker();
-    useCamera = true;
-    $("start").classList.add("hidden"); newGame();
-  } catch (err) {
-    console.error(err);
-    btn.disabled = false; $("btnNoCam").disabled = false; btn.textContent = "Try camera again";
-    note.textContent = err.name === "NotAllowedError"
-      ? "Camera permission was blocked. Allow the camera for this site in your browser settings, or play without camera."
-      : err.message === "insecure"
-        ? "The camera only works on the live site (https). Play without camera to test here."
-        : "Couldn't start the camera or face tracker. Check your connection, or play without camera.";
-  }
-});
-$("btnNoCam").addEventListener("click", () => {
-  useCamera = false; $("start").classList.add("hidden"); newGame();
-});
-$("btnAgain").addEventListener("click", e => { e.stopPropagation(); newGame(); });
-$("btnSave").addEventListener("click", async e => {
-  e.stopPropagation();
-  const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
-  const file = new File([blob], "kkengee-cat.png", { type: "image/png" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "My cat face", text: "Try it at kkengeevotes.com" }); return; }
-    catch (err) { if (err.name === "AbortError") return; }
-  }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "kkengee-cat.png"; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-});
-// stop taps on the result card from counting as game taps
-$("result").addEventListener("pointerdown", e => e.stopPropagation());
-</script>
+  <script type="module" src="game.js"></script>
 </body>
 </html>
